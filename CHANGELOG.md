@@ -5,7 +5,15 @@ All notable changes to `qalainau/filament-warp-pivot` will be documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.12.2] - 2026-11-30
+
+### Fixed
+
+- **`whenIdle()` now waits for Filament filters and the drill-down search**: right after you applied a filter of the page (`filters()`), `whenIdle()` resolved before the pivot had loaded the filtered totals, so a browser test could read the old numbers. It now also waits for the page's Livewire requests, and for the debounce of a search field you just typed into (the drill-down search waits 300 ms).
+- With Filament 5.12, clicking inside the filters dropdown showed the JavaScript error "rememberActionFocus is not defined" in the browser console (Filament renamed that function). It works with every supported Filament version again.
+- Under heavy load, "Default layout" could reset the filters on the server while the pivot kept the old layout on screen. If the reply never arrives, the pivot now goes back to the original layout, reloads the filters and warns you that it could not confirm the change.
+- Under heavy load, opening a row or column heading could leave it marked as open without loading its children, so the next click closed it instead. If the reply never arrives, the heading now stays closed and the next click tries again.
+- `whenIdle()` also waits for a text field bound with `wire:model.live` and no debounce of its own (such as a Filament filter with `deferFilters(false)`): Livewire waits 150 ms before sending what you typed, and `whenIdle()` could resolve before that.
 
 ## [1.12.1] - 2026-11-28
 
