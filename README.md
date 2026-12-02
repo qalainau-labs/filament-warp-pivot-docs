@@ -201,6 +201,32 @@ Bins::make('amount')->ranges([1000, 5000, 20000]);           // under 1,000 … 
 Expression::make('size')->sql("case when amount >= 5000 then 'large' else 'small' end");
 ```
 
+#### Fiscal years
+
+Many companies close their books on a year that does not start in January: April in Japan, India and the UK, July in Australia, October for the US federal government. `fiscalYearStartsIn()` makes `year()`, `quarter()` and `quarterOfYear()` follow that year instead of the calendar.
+
+```php
+Date::make('sold_at')->year()->fiscalYearStartsIn(4);        // FY2026 = April 2026 – March 2027
+Date::make('sold_at')->quarter()->fiscalYearStartsIn(4);     // FY2026 Q1 = April – June 2026
+Date::make('sold_at')->quarterOfYear()->fiscalYearStartsIn(4); // Q1 (Apr – Jun) … Q4 (Jan – Mar)
+
+// Name the fiscal year after the year it ends in (common in the US):
+Date::make('sold_at')->year()->fiscalYearStartsIn(10)->fiscalYearNamedByEndYear(); // FY2026 = October 2025 – September 2026
+```
+
+| Method | Argument | Default |
+|---|---|---|
+| `fiscalYearStartsIn(int\|Closure $month)` | The first month of the fiscal year, `1` (January) to `12`. Any other number throws an `InvalidArgumentException`. | `1` (the calendar year) |
+| `fiscalYearNamedByEndYear(bool\|Closure $condition = true)` | Name the fiscal year after the calendar year it **ends** in. Without it, the fiscal year is named after the year it **starts** in (Japan: 2026年度 is April 2026 – March 2027). | `false` |
+
+- Headers read “FY2026”, “FY2026 Q1” and “Q1 (Apr – Jun)” (in Japanese “2026年度”, “2026年度 第1四半期” and “第1四半期（4月〜6月）”), in all ten languages.
+- The keys keep their format (`2026`, `2026-Q1`, `1` – `4`), so names such as `sold_at:year` and the `$conditions` of `drillDownUrl()` do not change; `2026` now means the fiscal year 2026.
+- `monthOfYear()` keeps the month names and lists them from the first month of the fiscal year (April, May, … March). `month()`, `week()`, `day()`, `hour()`, `dayOfWeek()` and `hourOfDay()` are not affected.
+- The months are cut in the display timezone, like every date dimension: with `timezone('Asia/Tokyo')`, a sale at 15:30 UTC on 31 March is in the next fiscal year.
+- “Same period last year” and “previous period” compare fiscal quarters and years, also when a fiscal year has months below it. The date conditions “last / this / next year” and “… quarter” in the field panel count fiscal years and quarters on this dimension.
+- `fiscalYearStartsIn(1)` is exactly the calendar year: the same SQL, keys and headers as without the method, whichever way the year is named.
+- Give every date dimension on the same column the same fiscal year. A fiscal year above a calendar quarter mixes two calendars in one header.
+
 `titleUsing()` builds the header from the related record when one column is not enough (a number and a title, a first and last name). It runs once per related record shown, after the totals; without `orderBy()` the headers are sorted by the text it returns. It takes precedence over `titleAttribute()`.
 
 Every dimension accepts `label()`, `formatLabelUsing(fn (string $value, string $label): string => …)`, `blankLabel('No department')` (the header of records without a value, "(blank)" by default), `orderByValue()` (largest total first) and `limit(10)` (the ten largest per group; many-valued relationships omit the rest, other dimensions group them as "Other").
@@ -328,7 +354,19 @@ Ratio::make('margin')->of(/* … */)
     ->formatWhen('[value] > 0', italic: true, scope: 'totals');
 ```
 
-Users can change the aggregation of a value in the field panel (sum, average, minimum, maximum, count, standard deviation, variance, median or product of the same column) and its decimals, negative numbers, text for empty cells, heatmap, data bars and conditional formatting (thresholds or formulas, with colors, bold and italic). Limit the aggregations with `aggregations(['sum', 'avg'])`, or turn switching off with `aggregations(false)`. `aggregationLabels()` on the pivot names the values after their aggregation ("Sum of Sales").
+Rank and average rules compare each measure's innermost visible cells (closed groups included), excluding subtotals, totals and nulls:
+
+```php
+Sum::make('amount')
+    ->formatTop(10, percent: true)
+    ->formatBottom(3, background: true)
+    ->formatAboveAverage(bold: true)
+    ->formatBelowAverage(italic: true);
+```
+
+`formatTop()` and `formatBottom()` include every tie at the cutoff. Percentages round the number of cells up (at least one); counts larger than the cell count include all cells. Average rules use strict comparisons, so a cell equal to the average is excluded. Cutoffs are recalculated after opening or closing headings, filtering or changing the layout. These rules always use `scope: 'cells'`.
+
+Users can change the aggregation of a value in the field panel (sum, average, minimum, maximum, count, standard deviation, variance, median or product of the same column) and its decimals, negative numbers, text for empty cells, heatmap, data bars and conditional formatting (thresholds, formulas, top/bottom counts or percentages, and above/below average, with colors, bold and italic). Users can also create these rules in the field panel and save them with the layout. Limit the aggregations with `aggregations(['sum', 'avg'])`, or turn switching off with `aggregations(false)`. `aggregationLabels()` on the pivot names the values after their aggregation ("Sum of Sales").
 
 ### Calculated values
 
@@ -372,6 +410,61 @@ Users can do the same from the funnel button of a dimension in the field panel o
 - **Date** (date dimensions): on, before or after a day, between two days, or in the last, current or next days, weeks, months, quarters or years, in the dimension's timezone.
 
 Dimensions dropped in the **Filters** area of the field panel filter the records without becoming rows or columns. Member filters and conditions are applied in the database, so totals and drill-downs include only the kept values. Date conditions compare the column itself, so an index on it makes them fast; label and value conditions first look up the matching values (up to 10,000) with one more grouped query.
+
+#### Members without data
+
+Use `includeEmptyMembers()` to show members with no data as empty rows or columns. For example, sales in January and April also show empty rows for February and March.
+
+```php
+$pivot
+    ->rows([Date::make('sold_at')->month()])
+    ->values([Sum::make('amount')->blankAs('0')])
+    ->includeEmptyMembers();
+```
+
+| Method | Argument | Default |
+| --- | --- | --- |
+| `Pivot::includeEmptyMembers()` | `bool` or closure. Sets the default for every row and column dimension. | `false` |
+| `Dimension::includeEmptyMembers()` | `bool`, closure or `null`. Overrides the pivot default for this dimension. `null` follows the pivot. | `null` |
+
+Both methods take `true` when called without an argument. `getIncludesEmptyMembers()` reads the pivot default.
+
+- Dates fill every period between the first and last visible key at the same depth, across all parents. Under a date on the same column (a year above its months, a fiscal year above its quarters), each parent gets only the periods inside it. A date condition on that dimension with two bounds (such as between, last, current or next) extends the range to those bounds.
+- Month of year, quarter of year, day of week and hour of day show the full cycle, in the configured fiscal and week order.
+- Columns with `options()` or an enum cast show every key in the mapping, in its order.
+- Bins with `ranges()` show every bin. Bins with `width()` fill the bins between the first and last visible bin.
+- Other dimensions use the distinct values in the source records from `query()`, within the current tenant. Filament filters and other dimensions' filters and conditions do not reduce this list. The dimension's own member filters and label or date conditions still apply. A relationship uses members reached from those records, including many-to-many and has-many paths.
+
+Members are added beneath open parents only. An added header cannot be expanded. Dimensions with `limit()` (including a limit set in the layout) or a value condition are skipped. A dimension with more than **1,000** candidate members is also skipped. The existing cell and column limits apply to added headers and show the truncation warning when reached.
+
+Values stay blank (`null`); use a measure's `blankAs('0')` to display zero. Subtotals and grand totals stay the same. Summaries, charts and CSV/XLSX exports use the same headers.
+
+Fiscal keys and ordering follow the dimension's configuration. This example fills missing fiscal quarters and shows all months from April through March:
+
+```php
+$pivot
+    ->rows([Date::make('sold_at')->quarter()->fiscalYearStartsIn(4)])
+    ->columns([Date::make('sold_at')->monthOfYear()->fiscalYearStartsIn(4)])
+    ->includeEmptyMembers();
+
+// Override the pivot default for one dimension:
+Relationship::make('store')->includeEmptyMembers(false);
+```
+
+#### Grouping headers
+
+Enable manual grouping to combine selected headers into named groups, without changing source records:
+
+```php
+$pivot->userGroups();
+Column::make('channel')->userGroups(false); // Override the pivot default.
+```
+
+Right-click a row or column header, choose **Group…**, name the group and select its members. For example, combine Tokyo and Sendai into “East”. Edit or ungroup from the header menu or the dimension settings. `Dimension::userGroups(null)` inherits the pivot setting; `userGroups(true)` enables an individual dimension.
+
+Column (including options), Expression, Bins and belongs-to Relationship dimensions support groups. Date dimensions and paths containing BelongsToMany or HasMany do not. `configurable(false)` disables user grouping. Each dimension allows 20 groups, each with up to 500 members and a name of 1–50 characters. Members can include the blank (`null`) header and cannot belong to two groups in the same dimension.
+
+Groups travel with saved layouts and URL state. Existing ownership, sharing and tenant boundaries apply to saved layouts. Aggregation uses a SQL `CASE` expression, so averages and distinct counts use the underlying records; totals are unchanged. The wrapping expression can prevent use of an index for grouping. Without `userGroups()`, existing SQL, keys and headers remain unchanged.
 
 ### Layout, totals and charts
 
@@ -482,6 +575,18 @@ $pivot->defaultExpanded(rows: 0, columns: 1);
 ```
 
 `maxCells(200_000)` (the default) caps the cells sent at once. When a result would be larger, the extra headers are left out with a warning, and subtotals and totals still include them.
+
+### Finding a header
+
+The browser’s text search cannot read canvas headers. Enable `searchableHeaders()` to find a row or column header and jump to it:
+
+```php
+$pivot->searchableHeaders(); // also accepts a bool or closure
+```
+
+Click the magnifying glass or press Ctrl/Cmd+F while focus is inside the pivot. Type to search, then use Enter / Shift+Enter or the arrows for the next / previous match, wrapping at either end. Escape closes the bar and returns focus to the table. The current header keeps a primary-color outline while the bar is open. Opening search from a chart-only view switches to the table.
+
+Search runs on the server after 300 ms and includes headers under closed groups. Jumping opens their ancestors without closing other groups. It follows Filament filters, dimension filters and conditions, permissions and tenant scope. Labels are matched case-insensitively, including the blank label; the query is trimmed and capped at 100 characters. Results are capped at 200 matches and 2,000 grouped combinations per axis level; a message asks you to narrow the search when truncated. Without this option, Ctrl/Cmd+F keeps the browser’s normal behavior.
 
 ### Filters and permissions
 
@@ -1115,6 +1220,8 @@ document.addEventListener('warp-pivot:cell-click', (event) => console.log(event.
 
 ## Browser tests (JavaScript)
 
+With `searchableHeaders()`, `await root.warpPivot.searchHeaders(text)` (also available on the Alpine component) opens search, waits for results and the first jump, and returns `{ matches, current }` (`current` is zero-based, or `-1` for no match).
+
 The table is drawn on a canvas, so there are no cell elements to find in the page. Ask the pivot where a cell, a row header or a field is and what it shows, and wait until it has finished loading, with these methods on the pivot's Alpine data (also on the element's `warpPivot` API above). A test with Playwright, for the example in *Usage*:
 
 ```js
@@ -1175,7 +1282,7 @@ await pivot('whenIdle')
   - With the values in rows, `measure` (a name or a position) picks the value row; it defaults to the first one, where the label and the triangle are.
   - It scrolls the header into view first unless you pass `scroll: false`, and returns `null` for a header that is not shown and while only the chart is shown.
 - **`fieldRect(name, { scroll })`** — returns a promise with the position of a field in the field panel: a dimension or measure by its name (`'store.state'`, `'amount_sum'`), or `':values'` for the "Σ Values" field. It returns `{ name, zone, x, y, left, top, width, height, visible }`, where `zone` is `rows`, `columns`, `filters`, `values` or `unused`. It is `null` while the field panel is closed and for a field that is not there. It scrolls the panel to the field first unless you pass `scroll: false`.
-- **`whenIdle({ timeout })`** — returns a promise that resolves when the pivot has no query running (totals, filter values, the drill-down list, a saved layout, a formula check, a drill-down cell being saved), no Livewire request of the page is running (applying Filament filters with `filters()`, after which the totals are loaded again) and the pivot has been drawn again. Right after you typed into a field that waits before it searches (the drill-down search waits 300 ms), it waits for that pause plus 100 ms, and 150 ms after any other key press or click. Call it after anything that loads: opening the page, opening or closing a header, a filter, dragging a field, a save. It rejects after 10 seconds; `whenIdle({ timeout: 30000 })` waits longer for large tables.
+- **`whenIdle({ timeout })`** — returns a promise that resolves when the pivot has no query running (totals, filter values, the drill-down list, a saved layout, a formula check, a drill-down cell being saved), no Livewire request of the page is running (applying Filament filters with `filters()`, after which the totals are loaded again) and the pivot has been drawn again. Right after you typed into a field that waits before it searches (the drill-down and header searches wait 300 ms), it waits for that pause plus 100 ms, and 150 ms after any other key press or click. Call it after anything that loads: opening the page, opening or closing a header, a filter, dragging a field, a save. It rejects after 10 seconds; `whenIdle({ timeout: 30000 })` waits longer for large tables.
 - Look the pivot up again for each call, as above: Livewire can replace the element. With several pivots on one page, use `document.querySelectorAll('.fi-warp-pvt')[n]`.
 - The drill-down list, the field panel and the menus are HTML, so use Playwright's locators for them.
 
@@ -1186,6 +1293,7 @@ await pivot('whenIdle')
 | Arrow keys | Move between cells (Ctrl/Cmd to jump to the edge) |
 | Shift + arrow keys | Extend the selection |
 | Page Up / Page Down, Home / End | Move by a page, or to the first or last column |
+| Ctrl/Cmd + F | Find a header inside the pivot (with `searchableHeaders()`); Enter / Shift+Enter moves between matches, Escape closes |
 | Ctrl/Cmd + A | Select every cell |
 | Ctrl/Cmd + C | Copy the selection with its headers, tab-separated |
 | Space | Open or close the group of the current row |

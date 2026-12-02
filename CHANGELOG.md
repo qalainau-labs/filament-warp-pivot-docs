@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-02
+
+### Added
+
+- Manual header grouping with `userGroups()`, per-dimension overrides, validated saved/URL layouts, and group editing from headers and dimension settings.
+
+- Conditional formatting for top/bottom cells or percentages and above/below average, available through `formatTop()`, `formatBottom()`, `formatAboveAverage()`, `formatBelowAverage()` and the field panel, with saved layout support.
+
+- **Find headers**: opt-in `searchableHeaders()` searches row and column headers, including closed groups, with Ctrl/Cmd+F (the button names ⌘F on Apple devices and Ctrl+F elsewhere), previous/next navigation and canvas highlighting. Search follows filters, permissions and tenant scope.
+
+- **Members without data**: `Pivot::includeEmptyMembers()` and per-dimension `includeEmptyMembers()` show empty rows and columns for missing date periods (including fiscal years), cycles, options, bins and members from tenant-scoped source records. Under a year or fiscal year, only the periods inside that year are added. Empty cells stay blank, totals stay unchanged, and dimensions with limits or value conditions are skipped. Without the method nothing changes.
+
+- **Fiscal years**: `Date::make('sold_at')->year()->fiscalYearStartsIn(4)` cuts years and quarters at a fiscal year that starts in April (or any other month). Headers read “FY2026” and “FY2026 Q1” (“2026年度”, “2026年度 第1四半期” in Japanese). The year is named after the year it starts in; `fiscalYearNamedByEndYear()` names it after the year it ends in. `quarterOfYear()` shows the months of each fiscal quarter (“Q1 (Apr – Jun)”), `monthOfYear()` starts at the first month, and period comparisons and the “last / this / next year” date conditions follow the fiscal year. Without the method nothing changes.
+
 ## [1.13.0] - 2026-12-01
 
 ### Added
