@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-17
+
+### Added
+
+- `Mcp\PivotTool` takes a `filters` argument, so an AI agent can count only some values of a dimension (for example channel = Online) in one call, instead of reading every row and hitting the 200-row limit. Values can be the labels shown in the table or their keys; unknown values are rejected with the list of available ones.
+
 ## [1.17.0] - 2026-12-17
 
 ### Added

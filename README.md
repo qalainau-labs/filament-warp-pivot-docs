@@ -1157,6 +1157,13 @@ All arguments are optional:
 - `layout` (`string`): Name of a visible saved layout, applying its filters and display settings.
 - `rows`, `columns` (`string[]`): Dimension names; `values` (`string[]`): measure names. Accepted only when the pivot is configurable. Omitted fields keep the component defaults or the selected saved layout. Field names are validated against available dimensions and measures, duplicates are rejected, and each axis allows at most 12 items.
 - `flat` (`bool`, default `false`): Format the table in flat mode.
+- `filters` (`object[]`): Count only records whose dimension has one of the given values, the same as choosing values in a header's filter. Each item is `{dimension, values, exclude?}`: `dimension` is a dimension name, `values` are the values as shown in the table (case-insensitive) or their keys, and `exclude: true` keeps every value except these. A dimension that is not on rows or columns goes to the filter area. Up to 10 dimensions and 50 values each; each dimension once. A filter replaces a saved layout's value filter on the same dimension. Unknown values are rejected with the list of available values, which only contains values from records the user can see in the selected tenant. Accepted only when the pivot is configurable, like `rows`.
+
+For example, an agent can ask for online sales by region with one call:
+
+```json
+{"rows": ["region"], "columns": [], "filters": [{"dimension": "channel", "values": ["Online"]}]}
+```
 
 ### Authorization and tenancy
 
