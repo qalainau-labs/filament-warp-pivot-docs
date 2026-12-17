@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-17
+
+### Added
+
+- Export menu checkbox "Excel and CSV: repeat row labels on every row": xlsx and CSV files get the parent row labels on every row, for sorting, filtering, VLOOKUP and imports. Unchecked by default, as before; `repeatExportRowLabels()` makes it checked by default. In all 10 languages.
+- `Mcp\PivotTool::limit(rows:, characters:)` changes how much one response may return.
+
+### Changed
+
+- `Mcp\PivotTool` also stops at 30,000 characters of Markdown table, not only at 200 rows, so a wide table cannot grow past what a client accepts. The truncation message now tells the agent to narrow the table with filters or fewer rows or columns.
+
+### Fixed
+
+- `Mcp\PivotTool` repeats the parent row labels on every row (for example the region on each store row). Before, only the first row of a group had the label, so an AI agent reading the middle of a long table, or a table cut at 200 rows, could not tell which group a row belonged to. CSV export is unchanged.
+
 ## [1.18.0] - 2026-12-17
 
 ### Added

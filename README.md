@@ -1049,6 +1049,12 @@ $pivot
 - The header and footer go on every page of PDFs and prints, above and below PNG images, HTML and CSV files, and into the print header and footer of xlsx files. `{title}` is the pivot's `title()` (or the page title), `{date}` the current date and time.
 - PDFs are A4 landscape. Tables that are a little too wide are shrunk to fit; wider tables are split across pages, with the row headers on every page. Pages are drawn like the screen and embedded as images, so every script and language prints with no font files, but the text in the PDF cannot be selected.
 - `saveExportsUsing()` receives xlsx and CSV files on the server instead of downloading them, and notifies the user.
+- **Repeat row labels.** Like the screen, an export writes a parent row label (a region, say) only on the first row of its group and leaves it blank on the rows below. To sort, filter, use VLOOKUP or import the file into another system, every row needs its labels. The menu has a checkbox, "Excel and CSV: repeat row labels on every row", that fills them in for xlsx and CSV. It starts unchecked; make it checked by default with `repeatExportRowLabels()` (it also accepts a closure, for example per user). The choice only changes the downloaded file; headers, totals and the screen stay the same. Scheduled report attachments and `saveExportsUsing()` follow `repeatExportRowLabels()`.
+
+```php
+$pivot->repeatExportRowLabels(); // the checkbox starts checked
+```
+
 - The same menu saves the current layout (fields, open headers, sorting, display) to a JSON file and opens one again.
 
 ### Cross-filtering
@@ -1173,7 +1179,13 @@ On tenant-enabled panels, `tenant` may be omitted only when the authenticated us
 
 ### Response format
 
-Tools execute the same SQL aggregation and table builder as CSV export. Responses include a Markdown table (followed by an "Open in the app" link when the page has a URL, so clients that pass only the text to the model still get it) alongside structured data containing `title`, `tenant`, `header`, `rows`, `total_rows`, `truncated`, and `url` (the page URL, or `null`). At most 200 rows are returned, while `total_rows` retains the actual row count.
+Tools execute the same SQL aggregation and table builder as CSV export. Responses include a Markdown table (followed by an "Open in the app" link when the page has a URL, so clients that pass only the text to the model still get it) alongside structured data containing `title`, `tenant`, `header`, `rows`, `total_rows`, `truncated`, and `url` (the page URL, or `null`). Every row repeats its parent row labels, so each row can be read on its own (the same as the export menu's "repeat row labels" option).
+
+A response stops at 200 rows or 30,000 characters of Markdown table, whichever comes first: a wide table with many columns reaches the size limit with few rows. `total_rows` keeps the actual row count, `truncated` is `true`, and the text tells the agent to narrow the table with `filters` or fewer rows or columns. The structured data is about the same size again, so with English labels a default response is roughly 15,000 tokens, under the 25,000-token output limit that some clients (such as Claude Code) apply by default. Labels in Chinese, Japanese or Korean take more tokens per character; lower `characters` if your client cuts responses. Change both limits for your client with `limit()`:
+
+```php
+PivotTool::for(SalesByRegion::class)->limit(rows: 500, characters: 60000);
+```
 
 ## Hooks for developers
 
