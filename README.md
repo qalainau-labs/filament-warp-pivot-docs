@@ -1108,6 +1108,66 @@ own URL/session persistence settings, independently of the temporary pivot selec
 Selections are browser-provided values, never authorization decisions. Pivot applies them as bound member-filter values
 on top of the existing query, permissions, tenant scope and filters. Keep those protections in place in every receiver.
 
+## AI agents (MCP)
+
+Warp Pivot can expose pivot components as Model Context Protocol (MCP) tools through `laravel/mcp`. The `laravel/mcp` package is optional; the existing plugin works without it.
+
+### Installation and setup
+
+Install `laravel/mcp`:
+
+```bash
+composer require laravel/mcp:^1.4
+```
+
+Register pivot components on a server with `PivotTool::for()`:
+
+```php
+use Qalainau\FilamentWarpPivot\Mcp\PivotTool;
+
+class SalesServer extends \Laravel\Mcp\Server
+{
+    protected function boot(): void
+    {
+        $this->tools = [
+            PivotTool::for(SalesByRegion::class),
+            PivotTool::for(OrdersPivot::class)
+                ->withName("orders-pivot")
+                ->withDescription("Order totals."),
+        ];
+    }
+}
+```
+
+Supported components are `PivotPage`, `PivotWidget`, or any class using `InteractsWithPivot` and implementing `HasPivot`. Components are built without calling `mount()`, so pivot configuration cannot depend on `mount()` arguments. The tool's description and argument list (the dimension and measure names) are read when the client lists the tools, before any panel, tenant or user is selected: keep `dimensions()` and `measures()` free of `auth()->user()` and `Filament::getTenant()`. The records themselves are always queried under the selected panel, tenant and user.
+
+Register the web endpoint behind authentication. Your application must install and configure Laravel Sanctum first:
+
+```php
+use Laravel\Mcp\Facades\Mcp;
+
+Mcp::web("/mcp/sales", SalesServer::class)->middleware("auth:sanctum");
+```
+
+### Tool arguments
+
+All arguments are optional:
+
+- `tenant` (`string`): Tenant route key resolved using the panel's tenant slug attribute or primary key.
+- `layout` (`string`): Name of a visible saved layout, applying its filters and display settings.
+- `rows`, `columns` (`string[]`): Dimension names; `values` (`string[]`): measure names. Accepted only when the pivot is configurable. Omitted fields keep the component defaults or the selected saved layout. Field names are validated against available dimensions and measures, duplicates are rejected, and each axis allows at most 12 items.
+- `flat` (`bool`, default `false`): Format the table in flat mode.
+
+### Authorization and tenancy
+
+Authentication is required. Under the selected panel, tenant, and auth guard, the tool checks `FilamentUser` panel access, `Page::canAccess()`, and pivot authorization including the `viewAny` policy. The previous panel, tenant, and guard state is always restored in a `finally` block.
+
+On tenant-enabled panels, `tenant` may be omitted only when the authenticated user has access to exactly one tenant; otherwise the error lists accessible tenant keys and names. Inaccessible and nonexistent tenants return the same error. Passing `tenant` on a non-tenant panel is rejected.
+
+### Response format
+
+Tools execute the same SQL aggregation and table builder as CSV export. Responses include a Markdown table (followed by an "Open in the app" link when the page has a URL, so clients that pass only the text to the model still get it) alongside structured data containing `title`, `tenant`, `header`, `rows`, `total_rows`, `truncated`, and `url` (the page URL, or `null`). At most 200 rows are returned, while `total_rows` retains the actual row count.
+
 ## Hooks for developers
 
 ### Cell actions

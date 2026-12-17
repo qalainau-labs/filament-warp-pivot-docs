@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-17
+
+### Added
+
+- Optional `Mcp\PivotTool` exposes pivot aggregates to AI agents through laravel/mcp, with panel permissions, tenant isolation, saved layouts, and results as a Markdown table (with a link to open the page) plus structured content.
+
 ## [1.16.1] - 2026-12-11
 
 ### Fixed
