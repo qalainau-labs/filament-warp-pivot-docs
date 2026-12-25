@@ -5,7 +5,12 @@ All notable changes to `qalainau/filament-warp-pivot` will be documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.19.1] - 2026-12-25
+
+### Fixed
+
+- A drill-down cell saved without a change no longer writes anything, so it can't put back a value someone else changed meanwhile, or move the second 01:30 of the night the clocks go back by an hour.
+- A drill-down value that someone else changed after the list was opened is no longer overwritten: the save is refused with a message and what was typed stays in the box.
 
 ## [1.19.0] - 2026-12-17
 
