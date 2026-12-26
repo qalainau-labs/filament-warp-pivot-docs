@@ -5,6 +5,12 @@ All notable changes to `qalainau/filament-warp-pivot` will be documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.19.2] - 2026-12-26
+
+### Changed
+
+- README: added direct links to the sales analysis, charts and cross-filtering demos, product page and pivot guide, added a "When to choose Warp Pivot" section, and updated "Tested on" to reflect the current release test matrix and link to `warpui.com/how-we-test`.
+
 ## [1.19.1] - 2026-12-25
 
 ### Fixed

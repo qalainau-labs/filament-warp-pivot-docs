@@ -6,7 +6,9 @@
 
 <a href="https://demo.warpui.com/pivot"><img src="https://raw.githubusercontent.com/qalainau-labs/filament-warp-pivot-docs/main/art/live-demo.png" alt="Try the live demo: demo.warpui.com/pivot" width="592"></a>
 
-Drag fields across 200,000 sales, filter regions by their sales, open a cell to search and edit the sales behind it, and export the result to Excel or PDF at **[demo.warpui.com/pivot](https://demo.warpui.com/pivot)**. No sign-up needed; the data is reset every hour.
+Drag fields across 200,000 sales, filter regions by their sales, open a cell to search and edit the sales behind it, and export the result to Excel or PDF at **[demo.warpui.com/pivot](https://demo.warpui.com/pivot)** (jump straight to [sales analysis](https://demo.warpui.com/pivot/demo/sales-analysis), [charts](https://demo.warpui.com/pivot/demo/pivot-charts) or [cross-filtering](https://demo.warpui.com/pivot/demo/cross-filtering)). No sign-up needed; the data is reset every hour.
+
+See videos, pricing and license details at [warpui.com/plugins/pivot](https://warpui.com/plugins/pivot), or read [How to build a pivot table (cross-tab report) in Filament](https://warpui.com/blog/pivot-table-in-filament).
 
 Pivot components for the browser load every record into JavaScript and add them up there. That stops working long before a sales table reaches a million rows. Warp Pivot sends `GROUP BY` queries to your database instead, only for the headers that are open, and sends only the totals to the browser.
 
@@ -83,6 +85,19 @@ Whatever is open, the source table is scanned once: the headers under closed hea
 - **Filament inside**: Filament table filters, policies (`viewAny`, `update`, `delete`), tenancy, actions, notifications, dark mode and translations (English, Japanese, German, French, Spanish, Italian, Brazilian Portuguese, Korean and Chinese, simplified and traditional).
 - **Keyboard and screen readers**: arrow keys, Shift to extend a selection, Ctrl/Cmd+A and Ctrl/Cmd+C (tab-separated, ready to paste into a spreadsheet), and a live count, sum and average of the selection. The visible cells are exposed as an ARIA grid.
 
+## When to choose Warp Pivot
+
+Warp Pivot is a commercial pivot table plugin for Filament. You declare dimensions and measures in PHP instead of writing SQL for each view. If you only need one fixed cross-tab table (for example, sales by region and month) that users do not rearrange, a custom `GROUP BY` query in a Filament page may be enough — see [How to build a pivot table (cross-tab report) in Filament](https://warpui.com/blog/pivot-table-in-filament).
+
+Choose Warp Pivot when users explore the data themselves or the source table is too large to load into the browser:
+
+| What you need | What Warp Pivot does |
+| --- | --- |
+| Aggregate large tables without loading every row into the browser | Runs `GROUP BY` queries in your database (measured on the demo with 1,000,000 sales rows) and sends only the totals to the browser, where they are drawn on a `<canvas>` |
+| Let users rearrange reports without new queries | Provides a field panel to drag dimensions and measures, switch to pivot charts, save named layouts and share links with the layout in the URL |
+| Inspect and edit the records behind a total | Open a cell to list, search and sort the underlying records, and edit them in place or run Filament actions where your policies allow |
+| Permissions, tenancy, exports and test records | Applies Filament policies and tenancy to every query, supports scheduled reports and Excel/CSV/PDF export, and publishes automated test results for each release |
+
 ## Requirements
 
 - PHP 8.3+
@@ -92,8 +107,8 @@ Whatever is open, the source table is scanned once: the headers under closed hea
 
 ### Tested on
 
-Before each release, the full test suite runs on PHP 8.3, 8.4 and 8.5 × Laravel 12 and 13 × SQLite, MySQL, MariaDB and PostgreSQL, with each database at its newest and its oldest supported version: 42 combinations in all. A version is released only when every combination passes.
-[See the results for each release](https://github.com/qalainau-labs/filament-warp-pivot-docs/tree/main/test-runs).
+Before each release, the test suite runs on the combinations of PHP (8.3, 8.4, 8.5), Laravel (12, 13) and database (SQLite, MySQL, MariaDB, PostgreSQL) that the changes since the previous release can affect: every combination when database code, dependencies or the package setup changed, and fewer when only front-end files or non-database code changed. A version is released only when everything that ran passed.
+[See the results for each release](https://github.com/qalainau-labs/filament-warp-pivot-docs/tree/main/test-runs), or read [how every Warp release is tested](https://warpui.com/how-we-test).
 
 ## Installation
 
