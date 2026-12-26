@@ -5,6 +5,20 @@ All notable changes to `qalainau/filament-warp-pivot` will be documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [1.19.3] - 2026-12-26
+
+Run `php artisan filament:assets` after this update.
+
+### Security
+
+- Text that a spreadsheet would run as a formula is now copied from the pivot table as text, with a `'` in front. Numbers, amounts and units are copied as before, and when you copy a single cell only text that starts with `=` or `@` is changed.
+
+### Fixed
+
+- Editing a drill-down cell with a date that contains a control character (a NUL byte) shows a validation message instead of an error page.
+
 ## [1.19.2] - 2026-12-26
 
 ### Changed
