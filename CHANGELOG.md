@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.4] - 2026-12-27
+
+Run `php artisan filament:assets` after this update.
+
+### Fixed
+
+- On slower devices, letters typed right after Ctrl+F (Cmd+F) did not reach the header search box. They now do.
+
 ## [1.19.3] - 2026-12-26
 
 Run `php artisan filament:assets` after this update.
