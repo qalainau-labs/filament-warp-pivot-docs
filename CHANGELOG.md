@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.5] - 2026-12-28
+
+Run `php artisan filament:assets` after this update.
+
+### Fixed
+
+- A value defined with `showAs()`, such as the change from the same period last year, turned into the plain value when it was placed from the field panel, taken off and put back, or when its settings were reset. It now starts as it is defined; the plain value can still be chosen. The MCP tool also shows such a value as it is defined.
+
 ## [1.19.4] - 2026-12-27
 
 Run `php artisan filament:assets` after this update.
